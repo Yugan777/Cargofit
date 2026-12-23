@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { Bounds, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useApp } from '../context/AppContext';
 import type { PackedBox } from '../engine/packingAlgorithm';
@@ -175,7 +175,7 @@ export default function VisualizationPage() {
     : 'platform — open deck, no walls';
 
   return (
-    <div style={{ minHeight: '100vh', paddingTop: '64px', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ height: '100vh', paddingTop: '64px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
       {/* Toolbar */}
       <div style={{
@@ -261,7 +261,7 @@ export default function VisualizationPage() {
       </div>
 
       {/* Canvas */}
-      <div style={{ flex: 1, position: 'relative', minHeight: '520px' }}>
+      <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
         <Canvas
           shadows
           camera={{ position: [camDist * 0.9, camDist * 0.65, camDist * 1.1], fov: 45 }}
@@ -272,10 +272,13 @@ export default function VisualizationPage() {
           <pointLight position={[-10, 10, -10]} intensity={0.5} color="#00d4ff" />
           <pointLight position={[10, -5, 10]} intensity={0.3} color="#00ff88" />
 
-          <OrbitControls enableDamping dampingFactor={0.08} minDistance={0.5} maxDistance={camDist * 6} />
+          <OrbitControls makeDefault enableDamping dampingFactor={0.08} minDistance={0.5} maxDistance={camDist * 8} />
 
-          {/* Centre the container so orbiting happens around its middle. */}
-          <group position={[-center[0], -center[1], -center[2]]}>
+          {/* Auto-fit the whole container to the viewport, whatever its size.
+              Remounts (key) whenever the picked container changes so it refits. */}
+          <Bounds key={index} fit clip observe margin={1.2}>
+            {/* Centre the container so orbiting happens around its middle. */}
+            <group position={[-center[0], -center[1], -center[2]]}>
             <DeckFloor L={L} W={W} solid={deck === 'closed' || deck === 'open-top'} />
 
             {/* Container shell, built to the real internal size. */}
@@ -317,7 +320,8 @@ export default function VisualizationPage() {
                 <meshStandardMaterial color="#334155" transparent opacity={0.15} wireframe />
               </mesh>
             )}
-          </group>
+            </group>
+          </Bounds>
         </Canvas>
 
         {/* Hover / selection tooltip */}
